@@ -3,7 +3,7 @@ resources:
     bb_schema:
       catalog_name: ${var.catalog}
       name: ${var.schema}
-      comment: "Billable Brilliance CFO demo — employees, projects, staffing, RFPs, metrics, documents."
+      comment: "Billable Brilliance demo — employees, projects, staffing, RFPs, metrics, documents."
       grants:
         # The app's service principal needs to read all tables and write reservations.
         - principal: ${resources.apps.billable_brilliance_cfo.service_principal_client_id}

@@ -1,6 +1,6 @@
-# Databricks Asset Bundle — Billable Brilliance CFO Edition (Handoff)
+# Databricks Asset Bundle — Billable Brilliance (Handoff)
 #
-# Self-contained deployment of the ProServ CFO/Resource Command Center demo:
+# Self-contained deployment of the Billable Brilliance demo:
 #   - Flask Databricks App
 #   - Finished demo data (shipped as a seed snapshot — no base demo prerequisite)
 #   - Vector Search endpoint + indexes

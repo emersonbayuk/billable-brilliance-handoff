@@ -1,15 +1,15 @@
-# Billable Brilliance — CFO Edition (Handoff Bundle)
+# Billable Brilliance — Handoff Bundle
 
 A **self-contained [Databricks Asset Bundle](https://docs.databricks.com/dev-tools/bundles/)**
-that deploys the *ProServ CFO / Resource Command Center* demo into any Databricks workspace
+that deploys the **Billable Brilliance demo** into any Databricks workspace
 with a single set of commands. It stands up the application, the demo data, Vector Search,
 an AI/BI dashboard, and a Genie Space — no upstream "base demo" to install first, and no
 dependency on LLM generation succeeding at install time.
 
-> **The demo in one line:** a professional-services firm's CFO sees demand rising →
+> **The demo in one line:** a professional-services firm sees demand rising →
 > utilization up → scarce skill gaps (AI, Tax SME, SQL, Healthcare SME) → contractor costs
-> climbing → "money left on the table," and then *acts on it* in the Resource Command Center
-> (swap resources, staff the pipeline) with AI-assisted recommendations.
+> climbing → "money left on the table," and then *acts on it* in the **Resource Management**
+> workspace (swap resources, staff the pipeline) with AI-assisted recommendations.
 
 ---
 
@@ -21,7 +21,7 @@ dependency on LLM generation succeeding at install time.
 | 2 | **Volume** `documents` | bundle | `${catalog}.${schema}.documents` |
 | 3 | **AI/BI dashboard** | bundle | `[dev] Billable Brilliance — People Analytics` |
 | 4 | **Flask app** | bundle | `${app_name}-dev` (default `bb-cfo-dev`) |
-| 5 | **Setup job** (3 tasks) | bundle | `[dev] BB CFO — Setup Pipeline` |
+| 5 | **Setup job** (3 tasks) | bundle | `[dev] Billable Brilliance — Setup Pipeline` |
 | 6 | **10 demo tables** (~930 rows) | job → notebook `00` | in `${catalog}.${schema}` |
 | 7 | **Vector Search** endpoint + `employees_vsi`, `documents_vsi` | job → notebook `12` | endpoint reused if it exists |
 | 8 | Runtime tables `employees_reserved`, `_app_config` | job → notebook `13` | |
@@ -160,10 +160,10 @@ Run these to confirm each layer works. Replace `<SCHEMA>` with your fully-qualif
 | ☐ | **App is RUNNING** | `databricks apps get <app_name>-dev --profile <profile>` → `app_status.state = RUNNING`. |
 | ☐ | **App grants in place** | `databricks api get "/api/2.1/unity-catalog/permissions/schema/<SCHEMA>" --profile <profile>` → the app SP has `USE_SCHEMA, SELECT, MODIFY`. |
 | ☐ | **Home page loads** | Open the app URL → the navigation dashboard renders. |
-| ☐ | **Resource Command Center has data** | Open **Resource Command Center** → project cards, margins, and the bench roster populate (this proves catalog/schema + warehouse access). |
-| ☐ | **AI chat works (FM Claude)** | In the RCC chat drawer, ask *"Who's on the bench that could fill an AI skills gap?"* → a Claude answer citing named employees (proves the Foundation Model wiring). |
+| ☐ | **Resource Management has data** | Open the **Resource Management** tab → project cards, margins, and the bench roster populate (this proves catalog/schema + warehouse access). |
+| ☐ | **AI chat works (FM Claude)** | In the Resource Management chat drawer, ask *"Who's on the bench that could fill an AI skills gap?"* → a Claude answer citing named employees (proves the Foundation Model wiring). |
 | ☐ | **Swap candidates work (Vector Search)** | On a flagged staff member, click **Find candidates** → ranked candidates with skill-match grades appear (proves VS index access). |
-| ☐ | **Genie tab works** | Open the **Genie** chat → ask *"How many employees are available?"* → you get a conversational answer (proves the app self-discovered the Genie space id). |
+| ☐ | **Genie Q&A works** | In the **Analytics** tab, open the dashboard's Genie panel and ask *"How many employees are available?"* → you get a conversational answer (proves the app self-discovered the Genie space id from `_app_config`). |
 | ☐ | **Analytics dashboard embeds** | Open the **Analytics** tab → the AI/BI dashboard renders in the iframe (proves the dashboard id was wired from the bundle-deployed dashboard). |
 
 If every box is checked, the handoff is complete and working end-to-end.
@@ -172,12 +172,16 @@ If every box is checked, the handoff is complete and working end-to-end.
 
 ## 6. What the app looks like (tabs)
 
-- **Home** — landing/navigation.
-- **Resource Command Center** — sold projects, pipeline proposals, margins, bench roster; swap
-  flagged resources and staff RFPs with AI-assisted recommendations + a context-aware chat.
+The app's navigation has four tabs:
+
+- **Home** — landing page and navigation into the workspace.
+- **Talent Matching** — match available talent to RFPs/projects by skills and fit.
 - **Analytics** — the embedded AI/BI dashboard (utilization, skills matrix, outsourcing, sold
-  projects vs open headcount).
-- **Genie** — natural-language Q&A over the demo tables.
+  projects vs open headcount), with a built-in Genie panel for natural-language Q&A over the
+  demo tables.
+- **Resource Management** — the Resource Command Center: sold projects, pipeline proposals,
+  margins, and bench roster; swap flagged resources and staff RFPs with AI-assisted
+  recommendations plus a context-aware chat drawer.
 
 ---
 
@@ -221,7 +225,7 @@ databricks bundle run billable_brilliance_cfo  -t prod --profile <profile> --var
 | `unknown field: dataset_catalog` on validate | CLI < 0.281.0 — upgrade (prereq #1). |
 | App tabs load but data is empty / permission errors in logs | The setup job grants the app SP. Re-run `data_generation_pipeline`, or check `databricks api get /api/2.1/unity-catalog/permissions/schema/<SCHEMA>`. The app needs `USE CATALOG` on the catalog too. |
 | Swap candidates fall back / empty | Vector Search index not `ready`, or the app SP lacks `SELECT` on the index / `USE` on the endpoint. Re-run the `create_vector_search` task; for a customer-created endpoint, grant the app SP **CAN_USE** on the endpoint. |
-| Genie tab errors | `_app_config.genie_space_id` empty (re-run `setup_genie_space`) or the deploy identity lacks permission to create Genie Spaces. |
+| Genie Q&A errors | `_app_config.genie_space_id` empty (re-run `setup_genie_space`) or the deploy identity lacks permission to create Genie Spaces. |
 | Chat returns a non-AI fallback | Foundation Model APIs not enabled, or `llm_model_opus` endpoint name doesn't exist in this workspace — check `databricks serving-endpoints list \| grep claude` and override `--var "llm_model_opus=..."`. |
 | `ModuleNotFoundError: databricks.vector_search` | Only relevant if you edit notebook 12 — it already `%pip install`s the package on serverless. |
 | `Source IP ... blocked by Databricks IP ACL` | The workspace enforces an IP allowlist — connect to the required network/VPN. |

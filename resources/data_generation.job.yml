@@ -1,7 +1,7 @@
 resources:
   jobs:
     data_generation_pipeline:
-      name: "[${bundle.target}] BB CFO — Setup Pipeline"
+      name: "[${bundle.target}] Billable Brilliance — Setup Pipeline"
       description: "Loads the demo data snapshot, builds Vector Search indexes, and creates the Genie Space."
 
       tasks:

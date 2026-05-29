@@ -2,7 +2,7 @@ resources:
   apps:
     billable_brilliance_cfo:
       name: "${var.app_name}-${bundle.target}"
-      description: "Billable Brilliance CFO Edition — ProServ staffing demo with AI-powered resource matching"
+      description: "Billable Brilliance — ProServ staffing demo with AI-powered resource matching"
       source_code_path: ../src/app
       resources:
         - name: sql_warehouse
