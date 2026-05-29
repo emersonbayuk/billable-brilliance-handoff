@@ -1,0 +1,1428 @@
+{
+  "datasets": [
+    {
+      "name": "ds_summary",
+      "displayName": "Summary Tiles",
+      "queryLines": [
+        "SELECT\n",
+        "  SUM(CASE WHEN seniority_level = 'Partner' AND is_forecast = false THEN total_headcount ELSE 0 END) AS partner_headcount_actual,\n",
+        "  SUM(CASE WHEN seniority_level = 'Partner' AND is_forecast = false THEN budgeted_headcount ELSE 0 END) AS partner_headcount_budget,\n",
+        "  SUM(CASE WHEN seniority_level != 'Partner' AND is_forecast = false THEN total_headcount ELSE 0 END) AS non_partner_headcount_actual,\n",
+        "  SUM(CASE WHEN seniority_level != 'Partner' AND is_forecast = false THEN budgeted_headcount ELSE 0 END) AS non_partner_headcount_budget,\n",
+        "  ROUND(SUM(CASE WHEN is_forecast = false THEN billable_hours ELSE 0 END) / NULLIF(SUM(CASE WHEN is_forecast = false THEN available_hours ELSE 0 END), 0), 4) AS utilization_rate_actual,\n",
+        "  0.78 AS utilization_rate_target,\n",
+        "  ROUND(SUM(CASE WHEN is_forecast = false THEN contractor_cost ELSE 0 END) / NULLIF(SUM(CASE WHEN is_forecast = false THEN total_cost ELSE 0 END), 0), 4) AS outsourcing_rate_actual,\n",
+        "  0.15 AS outsourcing_rate_budget\n",
+        "FROM monthly_metrics_cfo\n",
+        "WHERE month = (SELECT MAX(month) FROM monthly_metrics_cfo WHERE is_forecast = false)"
+      ]
+    },
+    {
+      "name": "ds_margins",
+      "displayName": "Project Margins",
+      "queryLines": [
+        "SELECT\n",
+        "  ROUND(AVG(actual_margin) / 100, 4) AS project_gross_margin,\n",
+        "  0.35 AS margin_target\n",
+        "FROM projects_cfo\n",
+        "WHERE status = 'Active'"
+      ]
+    },
+    {
+      "name": "ds_utilization",
+      "displayName": "Utilization Trend",
+      "queryLines": [
+        "WITH base AS (\n",
+        "  SELECT\n",
+        "    month,\n",
+        "    seniority_level,\n",
+        "    is_forecast,\n",
+        "    ROUND(SUM(billable_hours) / NULLIF(SUM(available_hours), 0) * 100, 1) AS utilization_pct,\n",
+        "    SUM(total_headcount) AS headcount\n",
+        "  FROM\n",
+        "    monthly_metrics_cfo\n",
+        "  GROUP BY\n",
+        "    month,\n",
+        "    seniority_level,\n",
+        "    is_forecast\n",
+        "),\n",
+        "last_actual AS (\n",
+        "  SELECT\n",
+        "    MAX(month) AS bridge_month\n",
+        "  FROM\n",
+        "    monthly_metrics_cfo\n",
+        "  WHERE\n",
+        "    is_forecast = false\n",
+        ")\n",
+        "SELECT\n",
+        "  month,\n",
+        "  seniority_level,\n",
+        "  CASE\n",
+        "    WHEN is_forecast THEN 'Forecast'\n",
+        "    ELSE 'Actual'\n",
+        "  END AS period_type,\n",
+        "  utilization_pct,\n",
+        "  headcount\n",
+        "FROM\n",
+        "  base\n",
+        "UNION ALL\n",
+        "SELECT\n",
+        "  b.month,\n",
+        "  b.seniority_level,\n",
+        "  'Forecast' AS period_type,\n",
+        "  b.utilization_pct,\n",
+        "  b.headcount\n",
+        "FROM\n",
+        "  base b\n",
+        "    JOIN last_actual la\n",
+        "      ON b.month = la.bridge_month\n",
+        "WHERE\n",
+        "  b.is_forecast = false\n",
+        "ORDER BY\n",
+        "  month,\n",
+        "  seniority_level"
+      ],
+      "columns": [
+        {
+          "displayName": "Seniority Series",
+          "description": "Combines seniority + period type for visual distinction in charts",
+          "expression": "CASE WHEN period_type = 'Forecast' THEN CONCAT(seniority_level, ' (Forecast)') ELSE seniority_level END"
+        }
+      ]
+    },
+    {
+      "name": "ds_skills",
+      "displayName": "Skills Matrix",
+      "queryLines": [
+        "SELECT\n",
+        "  skill AS skill_category,\n",
+        "  CASE WHEN skill IN ('Tax SME', 'Healthcare SME', 'FINS SME', 'Audit SME', 'Accounting SME') THEN 'Business' ELSE 'Technical' END AS skill_type,\n",
+        "  e.seniority_level,\n",
+        "  SUM(headcount) AS headcount\n",
+        "FROM (\n",
+        "  SELECT seniority_level, skill, COUNT(*) AS headcount\n",
+        "  FROM employees_cfo\n",
+        "  LATERAL VIEW EXPLODE(SPLIT(TRIM(BOTH '[]' FROM skills), ', ')) AS skill\n",
+        "  WHERE seniority_level IS NOT NULL AND employee_type = 'FTE'\n",
+        "    AND seniority_level != 'Partner'\n",
+        "    AND skill IN ('Accounting SME', 'AI', 'Audit SME', 'Data Engineering', 'Excel', 'FINS SME', 'Healthcare SME', 'Project Management', 'Python', 'SQL', 'Tax SME')\n",
+        "  GROUP BY seniority_level, skill\n",
+        ") e\n",
+        "WHERE headcount > 0\n",
+        "GROUP BY skill, e.seniority_level\n",
+        "ORDER BY\n",
+        "  CASE skill\n",
+        "    WHEN 'Accounting SME' THEN 1\n",
+        "    WHEN 'AI' THEN 2\n",
+        "    WHEN 'Audit SME' THEN 3\n",
+        "    WHEN 'Data Engineering' THEN 4\n",
+        "    WHEN 'Excel' THEN 5\n",
+        "    WHEN 'FINS SME' THEN 6\n",
+        "    WHEN 'Healthcare SME' THEN 7\n",
+        "    WHEN 'Project Management' THEN 8\n",
+        "    WHEN 'Python' THEN 9\n",
+        "    WHEN 'SQL' THEN 10\n",
+        "    WHEN 'Tax SME' THEN 11\n",
+        "  END,\n",
+        "  seniority_level"
+      ],
+      "columns": [
+        {
+          "displayName": "Skill Density",
+          "description": "Buckets headcount into Low/Medium/High for heatmap color coding",
+          "expression": "CASE WHEN headcount <= 2 THEN 'Low' WHEN headcount <= 5 THEN 'Medium' ELSE 'High' END"
+        }
+      ]
+    },
+    {
+      "name": "ds_outsourcing",
+      "displayName": "Outsourcing Trend",
+      "queryLines": [
+        "WITH agg AS (\n",
+        "  SELECT\n",
+        "    month,\n",
+        "    CASE\n",
+        "      WHEN is_forecast THEN 'Forecast'\n",
+        "      ELSE 'Actual'\n",
+        "    END AS period_type,\n",
+        "    ROUND(SUM(contractor_cost), 0) AS contractor_cost,\n",
+        "    ROUND(SUM(fte_cost), 0) AS fte_cost\n",
+        "  FROM\n",
+        "    monthly_metrics_cfo\n",
+        "  GROUP BY\n",
+        "    month,\n",
+        "    is_forecast\n",
+        ")\n",
+        "SELECT\n",
+        "  month,\n",
+        "  'Outsourced Cost' AS cost_series,\n",
+        "  contractor_cost AS amount\n",
+        "FROM\n",
+        "  agg\n",
+        "WHERE\n",
+        "  period_type = 'Actual'\n",
+        "UNION ALL\n",
+        "SELECT\n",
+        "  month,\n",
+        "  'Outsourced Cost (Forecast)' AS cost_series,\n",
+        "  contractor_cost AS amount\n",
+        "FROM\n",
+        "  agg\n",
+        "WHERE\n",
+        "  period_type = 'Forecast'\n",
+        "UNION ALL\n",
+        "SELECT\n",
+        "  month,\n",
+        "  'FTE Cost' AS cost_series,\n",
+        "  fte_cost AS amount\n",
+        "FROM\n",
+        "  agg\n",
+        "WHERE\n",
+        "  period_type = 'Actual'\n",
+        "UNION ALL\n",
+        "SELECT\n",
+        "  month,\n",
+        "  'FTE Cost (Forecast)' AS cost_series,\n",
+        "  fte_cost AS amount\n",
+        "FROM\n",
+        "  agg\n",
+        "WHERE\n",
+        "  period_type = 'Forecast'\n",
+        "ORDER BY\n",
+        "  month"
+      ]
+    },
+    {
+      "name": "ds_sold",
+      "displayName": "Sold Projects Open HC",
+      "queryLines": [
+        "WITH base AS (\n",
+        "  SELECT\n",
+        "    month,\n",
+        "    CASE\n",
+        "      WHEN is_forecast THEN 'Forecast'\n",
+        "      ELSE 'Actual'\n",
+        "    END AS period_type,\n",
+        "    ROUND(sold_contract_value / 1000000, 2) AS sold_contract_value_m,\n",
+        "    open_headcount,\n",
+        "    false AS is_bridge\n",
+        "  FROM\n",
+        "    sold_projects_monthly_cfo\n",
+        "),\n",
+        "last_actual AS (\n",
+        "  SELECT\n",
+        "    MAX(month) AS bridge_month\n",
+        "  FROM\n",
+        "    sold_projects_monthly_cfo\n",
+        "  WHERE\n",
+        "    is_forecast = false\n",
+        ")\n",
+        "SELECT\n",
+        "  month,\n",
+        "  period_type,\n",
+        "  sold_contract_value_m,\n",
+        "  open_headcount,\n",
+        "  is_bridge\n",
+        "FROM\n",
+        "  base\n",
+        "UNION ALL\n",
+        "SELECT\n",
+        "  b.month,\n",
+        "  'Forecast' AS period_type,\n",
+        "  b.sold_contract_value_m,\n",
+        "  b.open_headcount,\n",
+        "  true AS is_bridge\n",
+        "FROM\n",
+        "  base b\n",
+        "    JOIN last_actual la\n",
+        "      ON b.month = la.bridge_month\n",
+        "WHERE\n",
+        "  b.period_type = 'Actual'\n",
+        "ORDER BY\n",
+        "  month"
+      ],
+      "columns": [
+        {
+          "displayName": "Contract Value Actual",
+          "description": "Contract value for actual months, 0 for forecast months (zero-height bar, no label)",
+          "expression": "CASE WHEN period_type = 'Actual' THEN sold_contract_value_m ELSE 0 END"
+        },
+        {
+          "displayName": "Contract Value Forecast",
+          "description": "Contract value for forecast months, 0 for actual months, excludes bridge row",
+          "expression": "CASE WHEN period_type = 'Forecast' AND is_bridge = false THEN sold_contract_value_m ELSE 0 END"
+        },
+        {
+          "displayName": "Headcount Actual",
+          "description": "Open headcount for actual months only (NULL for forecast to avoid line-to-zero)",
+          "expression": "CASE WHEN period_type = 'Actual' THEN open_headcount END"
+        },
+        {
+          "displayName": "Headcount Forecast",
+          "description": "Open headcount for forecast months, includes bridge for line continuity",
+          "expression": "CASE WHEN period_type = 'Forecast' THEN open_headcount END"
+        }
+      ]
+    },
+    {
+      "name": "ds_filters",
+      "displayName": "Filter Values",
+      "queryLines": [
+        "SELECT DISTINCT region, office, industry, practice_area, client_name\n",
+        "FROM projects_cfo"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "main_page",
+      "displayName": "Workforce Intelligence",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_region",
+            "queries": [
+              {
+                "name": "filter_region_q",
+                "query": {
+                  "datasetName": "ds_filters",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "region_count",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Region",
+                "showTitle": true
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "region",
+                    "queryName": "filter_region_q"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_office",
+            "queries": [
+              {
+                "name": "filter_office_q",
+                "query": {
+                  "datasetName": "ds_filters",
+                  "fields": [
+                    {
+                      "name": "office",
+                      "expression": "`office`"
+                    },
+                    {
+                      "name": "office_count",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Office",
+                "showTitle": true
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "office",
+                    "queryName": "filter_office_q"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_industry",
+            "queries": [
+              {
+                "name": "filter_industry_q",
+                "query": {
+                  "datasetName": "ds_filters",
+                  "fields": [
+                    {
+                      "name": "industry",
+                      "expression": "`industry`"
+                    },
+                    {
+                      "name": "industry_count",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Industry",
+                "showTitle": true
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "industry",
+                    "queryName": "filter_industry_q"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_practice",
+            "queries": [
+              {
+                "name": "filter_practice_q",
+                "query": {
+                  "datasetName": "ds_filters",
+                  "fields": [
+                    {
+                      "name": "practice_area",
+                      "expression": "`practice_area`"
+                    },
+                    {
+                      "name": "practice_count",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Practice Area",
+                "showTitle": true
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "practice_area",
+                    "queryName": "filter_practice_q"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_client",
+            "queries": [
+              {
+                "name": "filter_client_q",
+                "query": {
+                  "datasetName": "ds_filters",
+                  "fields": [
+                    {
+                      "name": "client_name",
+                      "expression": "`client_name`"
+                    },
+                    {
+                      "name": "client_count",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Client",
+                "showTitle": true
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "client_name",
+                    "queryName": "filter_client_q"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "tile_partner_hc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_summary",
+                  "fields": [
+                    {
+                      "name": "partner_headcount_budget",
+                      "expression": "`partner_headcount_budget`"
+                    },
+                    {
+                      "name": "partner_headcount_actual",
+                      "expression": "`partner_headcount_actual`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Partner Headcount",
+                "showTitle": true
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "partner_headcount_actual",
+                  "displayName": "Partner Headcount"
+                },
+                "target": {
+                  "fieldName": "partner_headcount_budget",
+                  "displayName": "Budget"
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "tile_nonpartner_hc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_summary",
+                  "fields": [
+                    {
+                      "name": "non_partner_headcount_budget",
+                      "expression": "`non_partner_headcount_budget`"
+                    },
+                    {
+                      "name": "non_partner_headcount_actual",
+                      "expression": "`non_partner_headcount_actual`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Non-Partner Headcount",
+                "showTitle": true
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "non_partner_headcount_actual",
+                  "displayName": "Non-Partner Headcount"
+                },
+                "target": {
+                  "fieldName": "non_partner_headcount_budget",
+                  "displayName": "Budget"
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "tile_utilization",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_summary",
+                  "fields": [
+                    {
+                      "name": "utilization_rate_target",
+                      "expression": "`utilization_rate_target`"
+                    },
+                    {
+                      "name": "utilization_rate_actual",
+                      "expression": "`utilization_rate_actual`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Utilization Rate",
+                "showTitle": true
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "utilization_rate_actual",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "style": {
+                    "rules": [
+                      {
+                        "condition": {
+                          "operator": ">="
+                        },
+                        "color": "#00A972"
+                      }
+                    ]
+                  },
+                  "displayName": "Utilization Rate"
+                },
+                "target": {
+                  "fieldName": "utilization_rate_target",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "change": {
+                    "type": "numeric"
+                  },
+                  "displayName": "Target"
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "tile_outsourcing",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_summary",
+                  "fields": [
+                    {
+                      "name": "outsourcing_rate_budget",
+                      "expression": "`outsourcing_rate_budget`"
+                    },
+                    {
+                      "name": "outsourcing_rate_actual",
+                      "expression": "`outsourcing_rate_actual`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Outsourcing Rate",
+                "showTitle": true
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "outsourcing_rate_actual",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "style": {
+                    "rules": [
+                      {
+                        "condition": {
+                          "operator": ">="
+                        },
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 4
+                        }
+                      }
+                    ]
+                  },
+                  "displayName": "Outsourcing Rate"
+                },
+                "target": {
+                  "fieldName": "outsourcing_rate_budget",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "change": {
+                    "type": "numeric"
+                  },
+                  "displayName": "Budget"
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "tile_gross_margin",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_margins",
+                  "fields": [
+                    {
+                      "name": "margin_target",
+                      "expression": "`margin_target`"
+                    },
+                    {
+                      "name": "project_gross_margin",
+                      "expression": "`project_gross_margin`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "title": "Project Gross Margin",
+                "showTitle": true
+              },
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "project_gross_margin",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "style": {
+                    "rules": [
+                      {
+                        "condition": {
+                          "operator": "<"
+                        },
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 4
+                        }
+                      }
+                    ]
+                  },
+                  "displayName": "Gross Margin"
+                },
+                "target": {
+                  "fieldName": "margin_target",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  },
+                  "change": {
+                    "type": "numeric"
+                  },
+                  "displayName": "Target (35%)"
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_utilization",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_utilization",
+                  "fields": [
+                    {
+                      "name": "Seniority Series",
+                      "expression": "`Seniority Series`"
+                    },
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "avg(utilization_pct)",
+                      "expression": "AVG(`utilization_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "frame": {
+                "title": "Utilization Rates by Seniority",
+                "showTitle": true,
+                "showDescription": true,
+                "description": "Forecast begins Mar 2026  →"
+              },
+              "annotations": [
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2026-03-01T12:00:00.000",
+                      "dataType": "DATE"
+                    },
+                    "label": {
+                      "value": "Forecast"
+                    }
+                  }
+                }
+              ],
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(utilization_pct)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  },
+                  "displayName": "Utilization %",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "Seniority Series",
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "displayName": "Seniority Series",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Associate",
+                        "color": "#2563EB"
+                      },
+                      {
+                        "value": "Associate (Forecast)",
+                        "color": "#BFDBFE"
+                      },
+                      {
+                        "value": "Consultant",
+                        "color": "#10B981"
+                      },
+                      {
+                        "value": "Consultant (Forecast)",
+                        "color": "#A7F3D0"
+                      },
+                      {
+                        "value": "Manager",
+                        "color": "#F59E0B"
+                      },
+                      {
+                        "value": "Manager (Forecast)",
+                        "color": "#FDE68A"
+                      },
+                      {
+                        "value": "Partner",
+                        "color": "#EF4444"
+                      },
+                      {
+                        "value": "Partner (Forecast)",
+                        "color": "#FECACA"
+                      },
+                      {
+                        "value": "Principal",
+                        "color": "#8B5CF6"
+                      },
+                      {
+                        "value": "Principal (Forecast)",
+                        "color": "#DDD6FE"
+                      },
+                      {
+                        "value": "Senior Consultant",
+                        "color": "#EC4899"
+                      },
+                      {
+                        "value": "Senior Consultant (Forecast)",
+                        "color": "#FBCFE8"
+                      },
+                      {
+                        "value": "Senior Manager",
+                        "color": "#06B6D4"
+                      },
+                      {
+                        "value": "Senior Manager (Forecast)",
+                        "color": "#A5F3FC"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 3,
+            "width": 10,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_skills",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_skills",
+                  "fields": [
+                    {
+                      "name": "Skill Density",
+                      "expression": "`Skill Density`"
+                    },
+                    {
+                      "name": "skill_category",
+                      "expression": "`skill_category`"
+                    },
+                    {
+                      "name": "seniority_level",
+                      "expression": "`seniority_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "frame": {
+                "title": "Skills Matrix",
+                "showTitle": true
+              },
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "skill_category",
+                  "displayName": "Skill",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "seniority_level",
+                  "displayName": "Seniority Level",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "Skill Density",
+                  "legend": {
+                    "hide": true
+                  },
+                  "displayName": "Skill Density",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Low (1-2)",
+                        "color": "#EF4444"
+                      },
+                      {
+                        "value": "Medium (3-5)",
+                        "color": "#F59E0B"
+                      },
+                      {
+                        "value": "High (6+)",
+                        "color": "#10B981"
+                      },
+                      {
+                        "value": "Low",
+                        "color": "#DB524B"
+                      },
+                      {
+                        "value": "Medium",
+                        "color": "#D2B174"
+                      },
+                      {
+                        "value": "High",
+                        "color": "#5AC574"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 13,
+            "width": 10,
+            "height": 11
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_outsourcing",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_outsourcing",
+                  "fields": [
+                    {
+                      "name": "cost_series",
+                      "expression": "`cost_series`"
+                    },
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "sum(amount)",
+                      "expression": "SUM(`amount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "frame": {
+                "title": "Outsourcing Costs",
+                "showTitle": true,
+                "showDescription": true,
+                "description": "Total split by FTE and Contractor | Forecast begins Mar 2026 →"
+              },
+              "annotations": [
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2026-03-16T12:00:00.000",
+                      "dataType": "DATE"
+                    },
+                    "label": {
+                      "value": "Forecast"
+                    }
+                  }
+                }
+              ],
+              "mark": {
+                "layout": "stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(amount)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    },
+                    "abbreviation": "compact"
+                  },
+                  "displayName": "Amount",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "cost_series",
+                  "legend": {
+                    "position": "bottom"
+                  },
+                  "displayName": "Cost Series",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "FTE Cost",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 1
+                        }
+                      },
+                      {
+                        "value": "FTE Cost (Forecast)",
+                        "color": "#96B3F3"
+                      },
+                      {
+                        "value": "Outsourced Cost",
+                        "color": {
+                          "themeColorType": "visualizationColors",
+                          "position": 3
+                        }
+                      },
+                      {
+                        "value": "Outsourced Cost (Forecast)",
+                        "color": "#FCCF85"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 24,
+            "width": 10,
+            "height": 11
+          }
+        },
+        {
+          "widget": {
+            "name": "chart_sold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sold",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "sum(Contract Value Actual)",
+                      "expression": "SUM(`Contract Value Actual`)"
+                    },
+                    {
+                      "name": "sum(Contract Value Forecast)",
+                      "expression": "SUM(`Contract Value Forecast`)"
+                    },
+                    {
+                      "name": "sum(Headcount Actual)",
+                      "expression": "SUM(`Headcount Actual`)"
+                    },
+                    {
+                      "name": "sum(Headcount Forecast)",
+                      "expression": "SUM(`Headcount Forecast`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "mark": {
+                "colors": [
+                  "#05C270",
+                  "#7CBEA2",
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 4
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 3
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 5
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 6
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 7
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 8
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 9
+                  },
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 10
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Sold Projects with Open Headcount",
+                "showTitle": true,
+                "showDescription": true,
+                "description": "Contract Value ($M) vs Unfilled Positions | Forecast begins Mar 2026 →"
+              },
+              "annotations": [
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2026-03-01T12:00:00.000",
+                      "dataType": "DATE"
+                    },
+                    "label": {
+                      "value": "Forecast"
+                    }
+                  }
+                }
+              ],
+              "widgetType": "combo",
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "color": {
+                  "legend": {
+                    "position": "bottom"
+                  }
+                },
+                "label": {
+                  "show": true
+                },
+                "y": {
+                  "primary": {
+                    "fields": [
+                      {
+                        "fieldName": "sum(Contract Value Actual)",
+                        "displayName": "Sold Contract Value ($M)"
+                      },
+                      {
+                        "fieldName": "sum(Contract Value Forecast)",
+                        "displayName": "Sold Contract Value ($M) — Forecast"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    },
+                    "axis": {
+                      "title": "Contract Value ($M)"
+                    },
+                    "format": {
+                      "type": "number-currency",
+                      "currencyCode": "USD",
+                      "abbreviation": "compact",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 2
+                      }
+                    }
+                  },
+                  "secondary": {
+                    "fields": [
+                      {
+                        "fieldName": "sum(Headcount Actual)",
+                        "displayName": "Open Headcount"
+                      },
+                      {
+                        "fieldName": "sum(Headcount Forecast)",
+                        "displayName": "Open Headcount — Forecast"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    },
+                    "format": {
+                      "type": "number-plain",
+                      "abbreviation": "compact",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 2
+                      }
+                    },
+                    "axis": {
+                      "title": "Open Headcount on Sold Projects"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 35,
+            "width": 10,
+            "height": 11
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F1F5F9"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF"
+      },
+      "widgetBorderColor": {
+        "light": "#E2E8F0"
+      },
+      "selectionColor": {
+        "light": "#2563EB"
+      },
+      "visualizationColors": [
+        "#2563EB",
+        "#10B981",
+        "#F59E0B",
+        "#EF4444",
+        "#8B5CF6",
+        "#EC4899",
+        "#06B6D4",
+        "#84CC16",
+        "#F97316",
+        "#6366F1"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "fontFamily": "Trebuchet MS"
+    },
+    "genieSpace": {
+      "isEnabled": true,
+      "overrideId": "01f11cf205b61035b56445ef764d6f40",
+      "enablementMode": "ENABLED"
+    },
+    "applyModeEnabled": false
+  }
+}

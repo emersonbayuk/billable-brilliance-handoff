@@ -1,0 +1,444 @@
+<!-- templates/genie-chat.html - Genie AI Chat Interface -->
+{% extends "base.html" %}
+
+{% block title %}Team Insights - Genie AI{% endblock %}
+
+{% block content %}
+<div class="genie-container">
+    <!-- Header -->
+    <div class="genie-header">
+        <div class="header-content">
+            <h1><i class="fas fa-robot"></i> Team Insights with Genie AI</h1>
+            <a href="{{ url_for('review_team') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i>
+                Back to Review
+            </a>
+        </div>
+    </div>
+
+    <!-- Team Info Summary -->
+    <div class="team-info-card">
+        <div class="info-header">
+            <h3><i class="fas fa-info-circle"></i> Reservation Details</h3>
+        </div>
+        <div class="info-content">
+            <div class="info-item">
+                <span class="info-label">Reservation ID:</span>
+                <span class="info-value" id="reservation-id-display">-</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Team Members:</span>
+                <div id="team-members-list" class="team-list">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Interface -->
+    <div class="chat-container">
+        <div class="chat-header">
+            <h3><i class="fas fa-comments"></i> Ask Genie About Your Team</h3>
+        </div>
+
+        <!-- Suggested Question -->
+        <div class="suggested-question">
+            <p><strong>Suggested question:</strong></p>
+            <button id="suggested-question-btn" class="suggestion-btn">
+                <i class="fas fa-lightbulb"></i>
+                <span id="suggested-question-text">Loading...</span>
+            </button>
+            <p class="suggestion-note"><i class="fas fa-info-circle"></i> Tip: Click to paste the suggested question into the input box. You can modify it before sending.</p>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chat-messages">
+            <div class="welcome-message">
+                <i class="fas fa-robot"></i>
+                <p>Hello! I'm Genie, your AI assistant. I can help you learn more about your team members' backgrounds, skills, and experience. For best results, ask about specific employees by name or use the suggested question below!</p>
+            </div>
+        </div>
+
+        <!-- Thinking Indicator (hidden by default) -->
+        <div id="thinking-indicator" class="thinking-indicator" style="display:none;">
+            <div class="message-icon"><i class="fas fa-spinner fa-spin"></i></div>
+            <span>Thinking...</span>
+        </div>
+
+        <!-- Chat Input -->
+        <div class="chat-input-container">
+            <input
+                type="text"
+                id="chat-input"
+                class="chat-input"
+                placeholder="Ask a question about your team..."
+                autocomplete="off"
+            >
+            <button id="send-btn" class="send-btn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.genie-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--spacing-lg) var(--spacing-xl);
+}
+
+.genie-header {
+    margin-bottom: var(--spacing-lg);
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.genie-header h1 {
+    color: var(--db-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.genie-header h1 i {
+    color: var(--db-accent-primary);
+    font-size: 1.3rem;
+}
+
+.team-info-card {
+    background: var(--db-background-secondary);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-sm) var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+    border: 1px solid var(--db-border-color);
+}
+
+.info-header {
+    border-bottom: 1px solid var(--db-border-color);
+    padding-bottom: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+}
+
+.info-header h3 {
+    color: var(--db-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.info-header h3 i {
+    color: var(--db-accent-primary);
+    font-size: 0.85rem;
+}
+
+.info-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.info-item {
+    display: flex;
+    gap: var(--spacing-md);
+}
+
+.info-label {
+    font-weight: 600;
+    color: var(--db-accent-gray);
+    min-width: 140px;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.info-value {
+    color: var(--db-accent-primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.team-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.team-member-item {
+    color: var(--db-text-primary);
+    padding: var(--spacing-xs);
+    font-size: 0.9rem;
+}
+
+.chat-container {
+    background: var(--db-background-secondary);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--db-border-color);
+    display: flex;
+    flex-direction: column;
+    height: 85vh;
+    min-height: 750px;
+}
+
+.chat-header {
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-bottom: 1px solid var(--db-border-color);
+}
+
+.chat-header h3 {
+    margin: 0;
+    color: var(--db-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.chat-header h3 i {
+    color: var(--db-accent-primary);
+    font-size: 0.9rem;
+}
+
+.suggested-question {
+    padding: var(--spacing-sm) var(--spacing-md);
+    background: var(--db-muted-bg);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.suggested-question p {
+    margin: 0 0 var(--spacing-xs) 0;
+    color: var(--db-accent-gray);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.suggestion-btn {
+    background: rgba(47, 162, 108, 0.08);
+    border: 1px solid rgba(47, 162, 108, 0.25);
+    color: var(--db-text-primary);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all var(--transition-base);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    width: 100%;
+    text-align: left;
+    word-wrap: break-word;
+}
+
+.suggestion-btn span {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.suggestion-btn i {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--db-accent-primary);
+}
+
+.suggestion-btn:hover {
+    background: rgba(47, 162, 108, 0.12);
+    border-color: rgba(47, 162, 108, 0.4);
+}
+
+.suggestion-note {
+    margin: var(--spacing-xs) 0 0 0;
+    color: var(--db-accent-gray);
+    font-size: 0.7rem;
+    font-style: italic;
+    opacity: 0.7;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.welcome-message {
+    display: flex;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    background: rgba(243, 244, 246, 0.6);
+    border-radius: var(--radius-lg);
+    color: var(--db-text-primary);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.welcome-message i {
+    font-size: 1.25rem;
+    color: var(--db-accent-primary);
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.welcome-message p {
+    margin: 0;
+}
+
+.message {
+    display: flex;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-lg);
+    max-width: 80%;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.message.user {
+    align-self: flex-end;
+    background: var(--db-accent-primary);
+    color: white;
+    flex-direction: row-reverse;
+    border-bottom-right-radius: var(--radius-sm);
+}
+
+.message.genie {
+    align-self: flex-start;
+    background: rgba(243, 244, 246, 0.8);
+    color: var(--db-text-primary);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    border-bottom-left-radius: var(--radius-sm);
+}
+
+.message.loading {
+    align-self: flex-start;
+    background: rgba(243, 244, 246, 0.6);
+    color: var(--db-accent-gray);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.message-content {
+    flex: 1;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.message-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    color: var(--db-accent-primary);
+}
+
+.message.user .message-icon {
+    color: white;
+}
+
+.message.genie {
+    background: var(--db-muted-bg);
+    color: var(--db-text-primary);
+    border: 1px solid var(--db-border-color);
+}
+
+.message-content {
+    flex: 1;
+    word-wrap: break-word;
+    line-height: 1.6;
+}
+
+.thinking-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    color: var(--db-text-secondary);
+    font-size: 0.85rem;
+}
+
+.thinking-indicator i {
+    color: var(--db-accent-primary);
+}
+
+.chat-input-container {
+    display: flex;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-top: 1px solid var(--db-border-color);
+    background: rgba(243, 244, 246, 0.5);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.chat-input {
+    flex: 1;
+    padding: 12px var(--spacing-md);
+    border: 1px solid rgba(143, 163, 170, 0.25);
+    border-radius: var(--radius-md);
+    background: var(--db-background-primary);
+    color: var(--db-text-primary);
+    font-size: 0.9rem;
+    transition: border-color var(--transition-base);
+}
+
+.chat-input:focus {
+    outline: none;
+    border-color: var(--db-accent-primary);
+    box-shadow: 0 0 0 2px rgba(255, 95, 70, 0.1);
+}
+
+.send-btn {
+    padding: 12px var(--spacing-md);
+    background: var(--db-accent-primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-base);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+}
+
+.send-btn:hover:not(:disabled) {
+    background: var(--db-accent-danger);
+}
+
+.send-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.loading-dots {
+    display: inline-block;
+}
+
+.loading-dots::after {
+    content: '.';
+    animation: dots 1.5s steps(3, end) infinite;
+}
+
+@keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/genie-chat.js') }}"></script>
+{% endblock %}

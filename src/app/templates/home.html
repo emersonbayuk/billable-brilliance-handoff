@@ -1,0 +1,798 @@
+<!-- templates/home.html - Enhanced desktop-optimized dashboard -->
+{% extends "base.html" %}
+
+{% block title %}Home - AI Talent Matching Dashboard{% endblock %}
+
+{% block head %}
+<style>
+/* Desktop-optimized home page styles */
+.dashboard-container {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: var(--spacing-xl) var(--spacing-lg);
+  min-height: calc(100vh - 120px);
+}
+
+.dashboard-header {
+  margin-bottom: var(--spacing-xxl);
+  text-align: center;
+}
+
+.dashboard-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: var(--spacing-md);
+  background: linear-gradient(135deg, var(--db-accent-primary), var(--db-accent-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.03em;
+}
+
+.dashboard-subtitle {
+  font-size: 1.5rem;
+  color: var(--db-accent-gray);
+  max-width: 800px;
+  margin: 0 auto var(--spacing-xl);
+  line-height: 1.6;
+}
+
+.main-dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--spacing-xl);
+  margin-bottom: var(--spacing-xl);
+}
+
+/* Left Panel - Main Actions */
+.main-actions-panel {
+  background: var(--db-background-secondary);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  border: 1px solid var(--db-border-color);
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: var(--spacing-lg);
+  color: var(--db-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  letter-spacing: -0.02em;
+}
+
+.panel-title i {
+  color: var(--db-accent-primary);
+  font-size: 1rem;
+}
+
+.action-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--spacing-md);
+  flex: 1;
+}
+
+.action-card {
+  background: var(--db-background-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  border: 1px solid var(--db-border-color);
+  transition: all var(--transition-base);
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.action-card:hover {
+  border-color: rgba(47, 162, 108, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  text-decoration: none;
+}
+
+.action-card.primary {
+  border-color: rgba(47, 162, 108, 0.3);
+  background: var(--db-background-primary);
+}
+
+.action-card.primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--db-accent-primary);
+}
+
+.action-card-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--db-accent-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  color: white;
+  margin-bottom: var(--spacing-md);
+}
+
+.action-card.secondary .action-card-icon {
+  background: var(--db-accent-blue);
+}
+
+.action-card.accent .action-card-icon {
+  background: var(--db-accent-orange);
+}
+
+.action-card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: var(--spacing-xs);
+  color: var(--db-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.action-card-description {
+  color: var(--db-accent-gray);
+  line-height: 1.5;
+  margin-bottom: var(--spacing-sm);
+  font-size: 0.85rem;
+}
+
+.action-card-features {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--spacing-md) 0;
+  padding-top: var(--spacing-md);
+  border-top: 1px solid rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+}
+
+.action-card-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--db-text-secondary);
+  line-height: 1.3;
+}
+
+.action-card-features li i {
+  font-size: 0.65rem;
+  color: var(--db-accent-gray);
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.action-card-footer {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: auto;
+}
+
+.action-button {
+  background: var(--db-accent-primary);
+  color: white;
+  padding: 6px var(--spacing-md);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.8rem;
+  transition: all var(--transition-base);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.action-button:hover {
+  background: #268a5a;
+  transform: translateY(-1px);
+}
+
+.action-button.secondary {
+  background: var(--db-accent-blue);
+}
+
+.action-button.accent {
+  background: var(--db-accent-orange);
+}
+
+.action-button.disabled {
+  background: var(--db-accent-gray);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.coming-soon-badge {
+  background: var(--db-accent-orange);
+  color: white;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Right Panel - Quick Info */
+.info-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.info-card {
+  background: var(--db-background-secondary);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  border: 1px solid var(--db-border-color);
+}
+
+.info-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: var(--spacing-md);
+  color: var(--db-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  letter-spacing: -0.02em;
+}
+
+.info-card-title i {
+  color: var(--db-accent-primary);
+  font-size: 0.85rem;
+}
+
+.recent-rfps-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.rfp-item {
+  background: var(--db-background-primary);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--db-accent-primary);
+  transition: all var(--transition-base);
+  cursor: pointer;
+}
+
+.rfp-item:hover {
+  background: rgba(47, 162, 108, 0.1);
+  border-left-color: var(--db-accent-primary);
+  transform: translateX(2px);
+}
+
+.rfp-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+  font-size: 0.85rem;
+}
+
+.rfp-meta {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  color: var(--db-accent-gray);
+}
+
+.system-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-sm);
+}
+
+.stat-item {
+  text-align: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--db-background-primary);
+  border-radius: var(--radius-md);
+}
+
+.stat-number {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--db-accent-primary);
+  margin-bottom: 2px;
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  color: var(--db-accent-gray);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Bottom Section - Features Overview */
+.features-overview {
+  background: var(--db-background-secondary);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border: 1px solid var(--db-border-color);
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-md);
+}
+
+.feature-item {
+  text-align: center;
+  padding: var(--spacing-md);
+  background: var(--db-background-primary);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-base);
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.feature-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.feature-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--db-accent-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--spacing-sm);
+  font-size: 1.1rem;
+  color: white;
+}
+
+.feature-item:nth-child(2) .feature-icon { background: var(--db-accent-blue); }
+.feature-item:nth-child(3) .feature-icon { background: var(--db-accent-green); }
+.feature-item:nth-child(4) .feature-icon { background: var(--db-accent-orange); }
+
+.feature-title {
+  font-weight: 600;
+  margin-bottom: var(--spacing-xs);
+  color: var(--db-text-primary);
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+}
+
+.feature-description {
+  font-size: 0.8rem;
+  color: var(--db-accent-gray);
+  line-height: 1.4;
+}
+
+/* Welcome Section */
+.welcome-section {
+  background: linear-gradient(135deg, #2fa26c 0%, #1e7a52 30%, #3c83f5 100%);
+  color: white;
+  padding: var(--spacing-lg) var(--spacing-xxl);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-xl);
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xxl);
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--spacing-xs) var(--spacing-xl);
+}
+
+.welcome-title {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  flex: 0 0 auto;
+  margin: 0;
+  padding-right: var(--spacing-lg);
+  white-space: nowrap;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.welcome-text {
+  font-size: 0.95rem;
+  opacity: 1;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.9) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.9);
+  font-weight: 400;
+  flex: 1;
+  text-align: left;
+  margin: 0;
+  padding-top: 34px;
+}
+
+/* Responsive adjustments for large screens */
+@media (min-width: 1400px) {
+  .dashboard-title {
+    font-size: 2.5rem;
+  }
+
+  .action-cards {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: var(--spacing-md);
+  }
+
+  .features-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 1200px) {
+  .main-dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-lg);
+  }
+
+  .action-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .features-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .action-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-title {
+    font-size: 2rem;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+  <!-- Welcome Section -->
+  <div class="welcome-section">
+    <div class="welcome-content">
+      <h1 class="welcome-title">Welcome to Billable Brilliance</h1>
+      <p class="welcome-text">
+        Transform your consulting project staffing with intelligent AI-powered resource matching.
+        Find the perfect talent combinations faster than ever before, optimizing for skills, experience,
+        budget, and availability to deliver exceptional project outcomes.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Dashboard Grid -->
+  <div class="main-dashboard-grid">
+    <!-- Left Panel - Main Actions -->
+    <div class="main-actions-panel">
+      <h2 class="panel-title">
+        <i class="fas fa-rocket"></i>
+        Get Started
+      </h2>
+      
+      <div class="action-cards">
+        <!-- Talent Matching Card -->
+        <a href="{{ url_for('talent_matching') }}" class="action-card primary">
+          <div class="action-card-icon">
+            <i class="fas fa-users-cog"></i>
+          </div>
+          <h3 class="action-card-title">Talent Matching</h3>
+          <p class="action-card-description">
+            AI-powered semantic search to find the best talent matches for your projects with ranked candidates and detailed match grades.
+          </p>
+          <ul class="action-card-features">
+            <li><i class="fas fa-bolt"></i> Vector search across 500+ employee profiles</li>
+            <li><i class="fas fa-sliders-h"></i> Filter by skills, budget, and availability</li>
+            <li><i class="fas fa-file-export"></i> Export team proposals to CSV or PDF</li>
+          </ul>
+          <div class="action-card-footer">
+            <div class="action-button">
+              <i class="fas fa-search"></i>
+              Start Matching
+            </div>
+          </div>
+        </a>
+
+        <!-- Analytics Card -->
+        <a href="{{ url_for('analytics') }}" class="action-card secondary">
+          <div class="action-card-icon">
+            <i class="fas fa-chart-line"></i>
+          </div>
+          <h3 class="action-card-title">Analytics Dashboard</h3>
+          <p class="action-card-description">
+            Comprehensive workforce intelligence with utilization trends, skills gap analysis, and outsourcing cost tracking.
+          </p>
+          <ul class="action-card-features">
+            <li><i class="fas fa-users"></i> Utilization rates by seniority level</li>
+            <li><i class="fas fa-th"></i> Skills supply heatmap with gap detection</li>
+            <li><i class="fas fa-comment-dots"></i> Genie AI for natural language queries</li>
+          </ul>
+          <div class="action-card-footer">
+            <div class="action-button secondary">
+              <i class="fas fa-chart-bar"></i>
+              View Analytics
+            </div>
+          </div>
+        </a>
+
+        <!-- Resource Management Card -->
+        <a href="{{ url_for('resource_management') }}" class="action-card accent">
+          <div class="action-card-icon">
+            <i class="fas fa-layer-group"></i>
+          </div>
+          <h3 class="action-card-title">Resource Command Center</h3>
+          <p class="action-card-description">
+            AI-powered project staffing and margin intelligence with real-time resource optimization and swap recommendations.
+          </p>
+          <ul class="action-card-features">
+            <li><i class="fas fa-exchange-alt"></i> AI-recommended resource swaps</li>
+            <li><i class="fas fa-chart-pie"></i> Per-seat margin analysis by project</li>
+            <li><i class="fas fa-robot"></i> Multi-Agent Supervisor chat assistant</li>
+          </ul>
+          <div class="action-card-footer">
+            <div class="action-button accent">
+              <i class="fas fa-layer-group"></i>
+              Open RCC
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right Panel - Quick Info -->
+    <div class="info-panel">
+      <!-- Recent RFPs -->
+      <div class="info-card">
+        <h3 class="info-card-title">
+          <i class="fas fa-file-contract"></i>
+          Recent RFPs
+        </h3>
+        <div class="recent-rfps-list" id="recent-rfps-container">
+          <div class="rfp-item" onclick="navigateToTalentMatching()">
+            <div class="rfp-title">Loading RFPs...</div>
+            <div class="rfp-meta">Please wait</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Stats -->
+      <div class="info-card">
+        <h3 class="info-card-title">
+          <i class="fas fa-tachometer-alt"></i>
+          System Overview
+        </h3>
+        <div class="system-stats">
+          <div class="stat-item">
+            <div class="stat-number" id="total-projects">--</div>
+            <div class="stat-label">Total Projects</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">85%</div>
+            <div class="stat-label">Match Accuracy</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">177 hrs</div>
+            <div class="stat-label">Time Saved</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">Active</div>
+            <div class="stat-label">System Status</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Features Overview -->
+  <div class="features-overview">
+    <h2 class="panel-title">
+      <i class="fas fa-cogs"></i>
+      Platform Capabilities
+    </h2>
+    
+    <div class="features-grid">
+      <div class="feature-item">
+        <div class="feature-icon">
+          <i class="fas fa-brain"></i>
+        </div>
+        <h4 class="feature-title">AI-Powered Matching</h4>
+        <p class="feature-description">
+          Advanced vector search technology analyzes skills and experience for precise talent matching
+        </p>
+      </div>
+      
+      <div class="feature-item">
+        <div class="feature-icon">
+          <i class="fas fa-graduation-cap"></i>
+        </div>
+        <h4 class="feature-title">Grade-Based Ranking</h4>
+        <p class="feature-description">
+          Clear A-F grade system helps prioritize candidates based on project fit and expertise
+        </p>
+      </div>
+      
+      <div class="feature-item">
+        <div class="feature-icon">
+          <i class="fas fa-chart-bar"></i>
+        </div>
+        <h4 class="feature-title">Interactive Analytics</h4>
+        <p class="feature-description">
+          Comprehensive dashboards and visualizations for data-driven staffing decisions
+        </p>
+      </div>
+      
+      <div class="feature-item">
+        <div class="feature-icon">
+          <i class="fas fa-download"></i>
+        </div>
+        <h4 class="feature-title">Export & Integration</h4>
+        <p class="feature-description">
+          Export results in multiple formats and integrate with existing project management tools
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Enhanced home page functionality
+document.addEventListener('DOMContentLoaded', function() {
+  loadRecentRFPs();
+  initializeAnimations();
+});
+
+async function loadRecentRFPs() {
+  const container = document.getElementById('recent-rfps-container');
+  const projectCountElement = document.getElementById('total-projects');
+  
+  try {
+    const response = await apiCall('/rfps');
+    
+    if (response.status === 'success' && response.data) {
+      // Update project count
+      projectCountElement.textContent = response.data.length;
+      
+      // Clear loading state
+      container.innerHTML = '';
+      
+      // Show recent RFPs (limit to 4 for the sidebar)
+      const recentRFPs = response.data.slice(0, 4);
+      
+      if (recentRFPs.length === 0) {
+        container.innerHTML = `
+          <div class="rfp-item">
+            <div class="rfp-title">No RFPs Available</div>
+            <div class="rfp-meta">Add some projects to get started</div>
+          </div>
+        `;
+        return;
+      }
+      
+      recentRFPs.forEach(rfp => {
+        const rfpElement = document.createElement('div');
+        rfpElement.className = 'rfp-item';
+        rfpElement.onclick = () => navigateToTalentMatching();
+        rfpElement.innerHTML = `
+          <div class="rfp-title">RFP ${rfp.RFP_ID}: ${rfp.client_name}</div>
+          <div class="rfp-meta">${rfp.primary_industry} • ${rfp.project_title.substring(0, 30)}...</div>
+        `;
+        container.appendChild(rfpElement);
+      });
+      
+    } else {
+      throw new Error('Failed to load RFPs');
+    }
+  } catch (error) {
+    console.error('Error loading RFPs:', error);
+    container.innerHTML = `
+      <div class="rfp-item">
+        <div class="rfp-title">Unable to load RFPs</div>
+        <div class="rfp-meta">Check system connection</div>
+      </div>
+    `;
+    projectCountElement.textContent = '--';
+  }
+}
+
+function navigateToTalentMatching() {
+  window.location.href = "{{ url_for('talent_matching') }}";
+}
+
+function initializeAnimations() {
+  // Animate stats when they come into view
+  const observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -50px 0px'
+  };
+  
+  const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const statNumbers = entry.target.querySelectorAll('.stat-number');
+        statNumbers.forEach(stat => {
+          if (!stat.classList.contains('animated')) {
+            stat.classList.add('animated');
+            
+            // Simple fade-in animation
+            stat.style.opacity = '0';
+            stat.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+              stat.style.transition = 'all 0.6s ease-out';
+              stat.style.opacity = '1';
+              stat.style.transform = 'translateY(0)';
+            }, Math.random() * 200);
+          }
+        });
+      }
+    });
+  }, observerOptions);
+  
+  // Observe stat containers
+  document.querySelectorAll('.system-stats').forEach(container => {
+    observer.observe(container);
+  });
+  
+  // Add hover effects to action cards
+  document.querySelectorAll('.action-card').forEach(card => {
+    card.addEventListener('mouseenter', function() {
+      this.style.transform = 'translateY(-8px)';
+    });
+    
+    card.addEventListener('mouseleave', function() {
+      this.style.transform = 'translateY(0px)';
+    });
+  });
+}
+
+// Handle coming soon features
+document.querySelectorAll('.action-button.disabled').forEach(button => {
+  button.addEventListener('click', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    showNotification('This feature is coming soon! Stay tuned for updates.', 'info');
+  });
+});
+</script>
+{% endblock %}

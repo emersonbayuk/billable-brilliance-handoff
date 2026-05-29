@@ -1,0 +1,52 @@
+resources:
+  jobs:
+    data_generation_pipeline:
+      name: "[${bundle.target}] BB CFO — Setup Pipeline"
+      description: "Loads the demo data snapshot, builds Vector Search indexes, and creates the Genie Space."
+
+      tasks:
+        # 1) Load the finished demo data from the shipped seed snapshot.
+        - task_key: load_seed_data
+          notebook_task:
+            notebook_path: ../src/data_generation/00_load_seed_data.py
+            source: WORKSPACE
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.bb_schema.name}
+
+        # 2) Create the Vector Search endpoint + employees_vsi / documents_vsi.
+        - task_key: create_vector_search
+          depends_on:
+            - task_key: load_seed_data
+          notebook_task:
+            notebook_path: ../src/data_generation/12_create_vector_search.py
+            source: WORKSPACE
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.bb_schema.name}
+              vs_endpoint: ${var.vs_endpoint}
+              embedding_model: ${var.embedding_model}
+              # App SP — granted SELECT on the indexes (created in this notebook).
+              app_service_principal: ${resources.apps.billable_brilliance_cfo.service_principal_client_id}
+
+        # 3) Create runtime tables (employees_reserved, _app_config) + Genie Space.
+        - task_key: setup_genie_space
+          depends_on:
+            - task_key: load_seed_data
+          notebook_task:
+            notebook_path: ../src/data_generation/13_setup_genie_space.py
+            source: WORKSPACE
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${resources.schemas.bb_schema.name}
+              warehouse_id: ${var.warehouse_id}
+              # App SP — granted USE CATALOG here (catalog isn't a bundle resource).
+              app_service_principal: ${resources.apps.billable_brilliance_cfo.service_principal_client_id}
+
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+
+      tags:
+        project: billable-brilliance
+        team: field-engineering

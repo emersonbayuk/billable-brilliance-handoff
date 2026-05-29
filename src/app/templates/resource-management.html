@@ -1,0 +1,124 @@
+<!-- templates/resource-management.html - Resource Command Center -->
+{% extends "base.html" %}
+
+{% block title %}Resource Command Center - Billable Brilliance{% endblock %}
+
+{% block head %}
+<!-- Plus Jakarta Sans: modern, professional, dashboard-optimized typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/resource-management.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="rcc-container">
+  <!-- Page Header + Filters -->
+  <div class="rcc-header">
+    <div class="rcc-header-left">
+      <h1><i class="fas fa-layer-group"></i> Resource Command Center</h1>
+      <p>AI-powered project staffing and margin intelligence</p>
+    </div>
+    <div class="rcc-filters">
+      <select class="rcc-filter-select" id="filter-region" onchange="onFilterChange()">
+        <option value="All">All Regions</option>
+        <option value="AMER">AMER</option>
+        <option value="EMEA">EMEA</option>
+        <option value="APAC">APAC</option>
+      </select>
+      <select class="rcc-filter-select" id="filter-partner" onchange="onFilterChange()">
+        <option value="All">All Partners</option>
+        <option value="Michael Torres">Michael Torres</option>
+        <option value="Sarah Mitchell">Sarah Mitchell</option>
+        <option value="David Kim">David Kim</option>
+        <option value="Linda Patel">Linda Patel</option>
+      </select>
+      <div class="rcc-filter-toggle">
+        <button class="active" onclick="setHealthFilter(this, 'All')">All</button>
+        <button onclick="setHealthFilter(this, 'Below Target')">Below Target</button>
+        <button onclick="setHealthFilter(this, 'On Track')">On Track</button>
+        <button onclick="setHealthFilter(this, 'Pending Changes')"><i class="fas fa-clock" style="margin-right:4px;font-size:0.65rem;"></i>Pending Changes</button>
+      </div>
+      <!-- Mode Toggle -->
+      <div class="rcc-mode-toggle" id="rcc-mode-toggle" title="Switch between live Databricks data and demo mock data">
+        <label class="rcc-toggle-switch">
+          <input type="checkbox" id="mode-toggle-input" onchange="toggleDataMode(this.checked)">
+          <span class="rcc-toggle-slider"></span>
+        </label>
+        <span class="rcc-mode-label" id="rcc-mode-label">Production</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Overview Content -->
+  <div id="rcc-main"></div>
+</div>
+
+<!-- Slide-in Panel Overlay -->
+<div class="rcc-panel-overlay" id="rcc-panel-overlay" onclick="closePanel()"></div>
+
+<!-- Slide-in Panel -->
+<div class="rcc-panel" id="rcc-panel">
+  <div class="rcc-panel-header">
+    <button class="rcc-panel-back" onclick="closePanel()">
+      <i class="fas fa-arrow-left"></i> Back to Overview
+    </button>
+    <h2 class="rcc-panel-title" id="rcc-panel-title"></h2>
+  </div>
+  <div class="rcc-panel-body" id="rcc-panel-body"></div>
+  <div class="rcc-panel-actions" id="rcc-panel-actions" style="display:none;">
+    <button class="rcc-btn-ai-assistant" onclick="toggleAIChat()" id="rcc-btn-ai-assistant">
+      <i class="fas fa-wand-magic-sparkles"></i> AI Assistant
+    </button>
+    <div style="flex:1;"></div>
+    <button class="rcc-btn-reset" onclick="resetChanges()">
+      <i class="fas fa-undo"></i> Reset
+    </button>
+    <button class="rcc-btn-submit" onclick="submitChanges()">
+      <i class="fas fa-paper-plane"></i> Submit Changes
+    </button>
+  </div>
+
+  <!-- AI Chat Drawer (inside panel) -->
+  <div class="rcc-ai-chat-drawer" id="rcc-ai-chat-drawer">
+    <div class="rcc-ai-chat-header">
+      <div class="rcc-ai-chat-header-left">
+        <div class="rcc-ai-sparkle-icon small"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div>
+          <h4>AI Staffing Advisor</h4>
+          <span class="rcc-ai-chat-status">Multi-Agent Supervisor</span>
+        </div>
+      </div>
+      <div class="rcc-ai-chat-header-actions">
+        <button class="rcc-ai-chat-maximize" id="rcc-ai-chat-maximize-btn" onclick="toggleMaximizeChat()" aria-label="Expand chat" title="Expand">
+          <i class="fas fa-up-right-and-down-left-from-center"></i>
+        </button>
+        <button class="rcc-ai-chat-close" onclick="closeAIChat()" aria-label="Close chat" title="Close">
+          <i class="fas fa-chevron-down"></i>
+        </button>
+      </div>
+    </div>
+    <div class="rcc-ai-chat-messages" id="rcc-chat-messages"></div>
+    <div class="rcc-ai-chat-typing" id="rcc-chat-typing" style="display:none;">
+      <div class="rcc-chat-avatar"><i class="fas fa-wand-magic-sparkles"></i></div>
+      <div class="rcc-typing-dots"><span></span><span></span><span></span></div>
+    </div>
+    <div class="rcc-ai-chat-input-bar">
+      <input type="text" id="rcc-chat-input" placeholder="Ask about this project, candidates, or margins..." onkeydown="handleChatKeydown(event)" autocomplete="off">
+      <button class="rcc-chat-send-btn" onclick="sendChatMessage()" aria-label="Send message">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="rcc-toast" id="rcc-toast">
+  <div class="rcc-toast-icon"><i class="fas fa-check"></i></div>
+  <div class="rcc-toast-text" id="rcc-toast-text"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/resource-management.js') }}"></script>
+{% endblock %}

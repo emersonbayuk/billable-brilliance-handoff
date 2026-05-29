@@ -1,0 +1,12 @@
+{"month":"2025-10-01","sold_contract_value":2200000.0,"open_headcount":9,"is_forecast":false}
+{"month":"2025-11-01","sold_contract_value":2299000.0,"open_headcount":10,"is_forecast":false}
+{"month":"2025-12-01","sold_contract_value":3011000.0,"open_headcount":11,"is_forecast":false}
+{"month":"2026-01-01","sold_contract_value":3146000.0,"open_headcount":14,"is_forecast":false}
+{"month":"2026-02-01","sold_contract_value":3473000.0,"open_headcount":15,"is_forecast":false}
+{"month":"2026-03-01","sold_contract_value":4226000.0,"open_headcount":17,"is_forecast":false}
+{"month":"2026-04-01","sold_contract_value":4418000.0,"open_headcount":22,"is_forecast":true}
+{"month":"2026-05-01","sold_contract_value":4586000.0,"open_headcount":23,"is_forecast":true}
+{"month":"2026-06-01","sold_contract_value":5254000.0,"open_headcount":28,"is_forecast":true}
+{"month":"2026-07-01","sold_contract_value":5591000.0,"open_headcount":30,"is_forecast":true}
+{"month":"2026-08-01","sold_contract_value":6059000.0,"open_headcount":33,"is_forecast":true}
+{"month":"2026-09-01","sold_contract_value":6767000.0,"open_headcount":35,"is_forecast":true}

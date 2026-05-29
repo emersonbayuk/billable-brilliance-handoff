@@ -1,0 +1,85 @@
+<!-- templates/analytics.html - Embedded Databricks Dashboard (Dark Mode + Stable) -->
+{% extends "base.html" %}
+{% block title %}Analytics Dashboard - Billable Brilliance{% endblock %}
+{% block content %}
+<div class="analytics-container">
+    <div class="dashboard-header">
+        <h1><i class="fas fa-chart-line"></i> Analytics Dashboard</h1>
+        <p>Comprehensive staffing insights and metrics</p>
+    </div>
+
+    <!--
+      Stability notes:
+      - iframe src is static, never changed by JS
+      - No sandbox attribute (can block Genie's internal navigation)
+      - allow="clipboard-write" for Genie copy interactions
+      - Fixed pixel height (not %, not min-height) prevents layout thrashing
+      - CSS filter applied via will-change:transform to hint GPU compositing
+      - overflow:visible on wrapper so Genie panel doesn't get clipped
+    -->
+    <div class="dashboard-embed-wrapper">
+        {% if embed_url %}
+        <iframe
+            id="dashboard-iframe"
+            src="{{ embed_url }}"
+            width="100%"
+            height="1200"
+            frameborder="0"
+            allow="clipboard-write"
+            loading="lazy">
+        </iframe>
+        {% else %}
+        <p style="padding:2rem;color:#888;">Dashboard embed URL is not configured. Set <code>DASHBOARD_ID</code> (and ensure <code>DATABRICKS_HOST</code> is available) for this app.</p>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.analytics-container {
+    padding: 2rem;
+    min-height: calc(100vh - 200px);
+}
+
+.dashboard-header {
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+.dashboard-header h1 {
+    color: var(--db-text-primary);
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.dashboard-header h1 i {
+    color: var(--db-accent-primary);
+    margin-right: 1rem;
+}
+
+.dashboard-header p {
+    color: var(--db-accent-gray);
+    font-size: 1.1rem;
+}
+
+.dashboard-embed-wrapper {
+    border-radius: var(--radius-lg);
+    overflow: visible;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    background: #1b1b2f;
+}
+
+.dashboard-embed-wrapper iframe {
+    display: block;
+    border: none;
+    border-radius: var(--radius-lg);
+    height: 1200px;
+    width: 100%;
+    /* Light theme — native dashboard appearance */
+    /* Hint browser to use GPU layer — reduces recomposite cost on resize */
+    will-change: transform;
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+}
+</style>
+{% endblock %}

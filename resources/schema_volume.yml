@@ -1,0 +1,25 @@
+resources:
+  schemas:
+    bb_schema:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: "Billable Brilliance CFO demo — employees, projects, staffing, RFPs, metrics, documents."
+      grants:
+        # The app's service principal needs to read all tables and write reservations.
+        - principal: ${resources.apps.billable_brilliance_cfo.service_principal_client_id}
+          privileges:
+            - USE_SCHEMA
+            - SELECT
+            - MODIFY
+
+  volumes:
+    documents:
+      catalog_name: ${var.catalog}
+      schema_name: ${var.schema}
+      name: documents
+      volume_type: MANAGED
+      comment: "Holds generated RFP/SOW/project documents referenced by documents_cfo.file_path."
+      grants:
+        - principal: ${resources.apps.billable_brilliance_cfo.service_principal_client_id}
+          privileges:
+            - READ_VOLUME

@@ -1,0 +1,45 @@
+resources:
+  apps:
+    billable_brilliance_cfo:
+      name: "${var.app_name}-${bundle.target}"
+      description: "Billable Brilliance CFO Edition — ProServ staffing demo with AI-powered resource matching"
+      source_code_path: ../src/app
+      resources:
+        - name: sql_warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+      config:
+        command:
+          - flask
+          - --app
+          - app.py
+          - run
+          - --host=0.0.0.0
+          - --port=8000
+        env:
+          # Warehouse via resource binding so the app SP token is scoped to it.
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql_warehouse
+          # Catalog/schema the app reads data from.
+          - name: DATABRICKS_CATALOG
+            value: ${var.catalog}
+          - name: DATABRICKS_SCHEMA
+            value: ${resources.schemas.bb_schema.name}
+          # Foundation Model Claude endpoints (LLM_BASE_URL is derived from the
+          # app's own DATABRICKS_HOST at runtime, so it stays portable).
+          - name: LLM_MODEL_OPUS
+            value: ${var.llm_model_opus}
+          - name: LLM_MODEL_SONNET
+            value: ${var.llm_model_sonnet}
+          # Vector Search endpoint (indexes are derived from catalog/schema).
+          - name: VS_ENDPOINT
+            value: ${var.vs_endpoint}
+          # Embedded AI/BI dashboard — bound to the dashboard this bundle deploys.
+          - name: DASHBOARD_ID
+            value: ${resources.dashboards.people_analytics.id}
+          # GENIE_SPACE_ID is intentionally unset: the app self-discovers the
+          # space id from the _app_config table written by notebook 13.
+      permissions:
+        - user_name: ${workspace.current_user.userName}
+          level: CAN_MANAGE

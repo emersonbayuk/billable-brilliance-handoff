@@ -1,0 +1,10 @@
+resources:
+  dashboards:
+    people_analytics:
+      display_name: "[${bundle.target}] Billable Brilliance — People Analytics"
+      file_path: ../src/dashboards/people_analytics.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      # Datasets in the JSON use unqualified table names; these resolve them to
+      # the target catalog/schema (requires Databricks CLI >= 0.281.0).
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.bb_schema.name}

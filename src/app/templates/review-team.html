@@ -1,0 +1,439 @@
+<!-- templates/review-team.html - Team Review and Analysis -->
+{% extends "base.html" %}
+
+{% block title %}Review Team - AI Talent Matching{% endblock %}
+
+{% block content %}
+<div class="review-team-container">
+    <div class="review-header">
+        <h1><i class="fas fa-users"></i> Team Review</h1>
+        <div class="header-actions">
+            <button id="reserve-btn" class="btn btn-primary">
+                <i class="fas fa-check-circle"></i>
+                Reserve Resources
+            </button>
+            <a href="{{ url_for('talent_matching') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i>
+                Back to Search
+            </a>
+        </div>
+    </div>
+
+    <!-- Team Summary Cards -->
+    <div class="summary-cards">
+        <div class="summary-card">
+            <div class="card-icon" style="background: var(--db-accent-green);">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="card-content">
+                <h3>Average Margin</h3>
+                <p class="card-value" id="avg-margin">-</p>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="card-icon" style="background: var(--db-accent-blue);">
+                <i class="fas fa-calendar-alt"></i>
+            </div>
+            <div class="card-content">
+                <h3>12-Week Cost</h3>
+                <p class="card-value" id="cost-12-weeks">-</p>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="card-icon" style="background: var(--db-accent-orange);">
+                <i class="fas fa-calendar"></i>
+            </div>
+            <div class="card-content">
+                <h3>24-Week Cost</h3>
+                <p class="card-value" id="cost-24-weeks">-</p>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="card-icon" style="background: var(--db-accent-teal);">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="card-content">
+                <h3>Team Size</h3>
+                <p class="card-value" id="team-size">-</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Breakdown -->
+    <div class="breakdown-section">
+        <div class="breakdown-grid">
+            <!-- Positions -->
+            <div class="breakdown-card">
+                <h3><i class="fas fa-briefcase"></i> Positions</h3>
+                <div id="positions-breakdown" class="breakdown-list">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Regions -->
+            <div class="breakdown-card">
+                <h3><i class="fas fa-globe"></i> Regions</h3>
+                <div id="regions-breakdown" class="breakdown-list">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Skills -->
+            <div class="breakdown-card">
+                <h3><i class="fas fa-cogs"></i> Top Skills</h3>
+                <div id="skills-breakdown" class="breakdown-list">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Service Lines -->
+            <div class="breakdown-card">
+                <h3><i class="fas fa-project-diagram"></i> Service Lines</h3>
+                <div id="service-lines-breakdown" class="breakdown-list">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Members Table -->
+    <div class="team-members-section">
+        <h3><i class="fas fa-list"></i> Team Members</h3>
+        <div class="table-container">
+            <table class="team-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Position</th>
+                        <th>Service Line</th>
+                        <th>Region</th>
+                        <th>Hourly Rate</th>
+                        <th>Margin</th>
+                        <th>Skills Match</th>
+                    </tr>
+                </thead>
+                <tbody id="team-members-body">
+                    <!-- Will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div id="success-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <h2>Congratulations!</h2>
+        <p id="success-message">You have reserved <strong id="reserved-count">0</strong> resources.</p>
+        <p>Your reservation ID is: <strong id="reservation-id">-</strong></p>
+        <div class="modal-buttons">
+            <button id="learn-more-btn" class="btn btn-primary">
+                <i class="fas fa-comments"></i>
+                Learn About My Team
+            </button>
+            <button id="close-modal-btn" class="btn btn-secondary">
+                <i class="fas fa-check"></i>
+                OK
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.review-team-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: var(--spacing-xl);
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-xl);
+}
+
+.review-header h1 {
+    color: var(--db-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+.review-header h1 i {
+    color: var(--db-accent-primary);
+    font-size: 1.3rem;
+}
+
+.header-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-xl);
+}
+
+.summary-card {
+    background: var(--db-background-secondary);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-md) var(--spacing-lg);
+    display: flex;
+    gap: var(--spacing-md);
+    border: 1px solid rgba(143, 163, 170, 0.15);
+    transition: all var(--transition-base);
+}
+
+.summary-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(143, 163, 170, 0.25);
+}
+
+.card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.card-content {
+    flex: 1;
+}
+
+.card-content h3 {
+    font-size: 0.7rem;
+    color: var(--db-accent-gray);
+    margin-bottom: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.card-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--db-text-primary);
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.breakdown-section {
+    margin-bottom: var(--spacing-xl);
+}
+
+.breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: var(--spacing-md);
+}
+
+.breakdown-card {
+    background: var(--db-background-secondary);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    border: 1px solid rgba(143, 163, 170, 0.15);
+}
+
+.breakdown-card h3 {
+    color: var(--db-text-primary);
+    margin-bottom: var(--spacing-md);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.breakdown-card h3 i {
+    color: var(--db-accent-primary);
+    font-size: 0.85rem;
+}
+
+.breakdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-sm);
+    background: var(--db-background-primary);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(143, 163, 170, 0.08);
+    transition: background var(--transition-fast);
+}
+
+.breakdown-item:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.breakdown-label {
+    color: var(--db-text-primary);
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.breakdown-value {
+    color: var(--db-accent-primary);
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.team-members-section {
+    background: var(--db-background-secondary);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    border: 1px solid rgba(143, 163, 170, 0.15);
+}
+
+.team-members-section h3 {
+    color: var(--db-text-primary);
+    margin-bottom: var(--spacing-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.team-members-section h3 i {
+    color: var(--db-accent-primary);
+    font-size: 0.85rem;
+}
+
+.team-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.team-table th {
+    background: #374151;
+    padding: var(--spacing-sm) var(--spacing-md);
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+    border-bottom: 1px solid #4b5563;
+}
+
+.team-table td {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: 1px solid var(--db-border-color);
+    color: var(--db-text-primary);
+    font-size: 0.9rem;
+}
+
+.team-table tbody tr {
+    transition: background var(--transition-fast);
+}
+
+.team-table tbody tr:hover {
+    background: rgba(47, 162, 108, 0.04);
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-content {
+    background-color: var(--db-background-secondary);
+    padding: var(--spacing-xl);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    max-width: 500px;
+    border: 1px solid rgba(143, 163, 170, 0.2);
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+@keyframes modalSlideIn {
+    from {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-icon {
+    font-size: 3.5rem;
+    color: var(--db-accent-green);
+    margin-bottom: var(--spacing-lg);
+}
+
+.modal-content h2 {
+    color: var(--db-text-primary);
+    margin-bottom: var(--spacing-md);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.modal-content p {
+    color: var(--db-text-primary);
+    font-size: 1rem;
+    margin-bottom: var(--spacing-md);
+}
+
+.modal-content strong {
+    color: var(--db-accent-primary);
+}
+
+.modal-buttons {
+    display: flex;
+    gap: var(--spacing-md);
+    justify-content: center;
+    margin-top: var(--spacing-lg);
+}
+
+.modal-buttons button {
+    flex: 1;
+    max-width: 200px;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/review-team.js') }}"></script>
+{% endblock %}

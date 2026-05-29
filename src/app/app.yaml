@@ -1,0 +1,11 @@
+command: [
+  "flask",
+  "--app",
+  "app.py",
+  "run",
+  "--host=0.0.0.0",
+  "--port=8000"
+]
+# All environment variables (catalog, schema, warehouse, LLM endpoints, Vector
+# Search, dashboard id, Genie space) are injected by the Asset Bundle app
+# resource in resources/app.yml so they stay parameterized per target.

@@ -1,0 +1,351 @@
+
+<!-- templates/talent-matching.html - Main functionality page -->
+{% extends "base.html" %}
+
+{% block title %}Talent Matching - AI Talent Matching{% endblock %}
+
+{% block head %}
+<style>
+/* Talent Matching page refinements for RCC consistency */
+.talent-matching-container .search-panel {
+  background: var(--db-background-secondary);
+  border: 1px solid rgba(143, 163, 170, 0.15);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.talent-matching-container .panel-header {
+  border-bottom: 1px solid rgba(143, 163, 170, 0.2);
+  padding-bottom: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.talent-matching-container .panel-header h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.talent-matching-container .panel-header h2 i {
+  color: var(--db-accent-primary);
+}
+
+.talent-matching-container .form-control {
+  border: 1px solid rgba(143, 163, 170, 0.25);
+  border-radius: var(--radius-md);
+  background: var(--db-background-primary);
+  padding: 10px var(--spacing-md);
+  font-size: 0.9rem;
+  transition: all var(--transition-base);
+}
+
+.talent-matching-container .form-control:focus {
+  border-color: var(--db-accent-primary);
+  box-shadow: 0 0 0 2px rgba(255, 95, 70, 0.1);
+}
+
+.talent-matching-container .form-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--db-accent-gray);
+}
+
+.talent-matching-container .results-panel {
+  background: var(--db-background-secondary);
+  border: 1px solid rgba(143, 163, 170, 0.15);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+
+.talent-matching-container .results-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
+.talent-matching-container .results-table tbody tr:hover {
+  background: rgba(47, 162, 108, 0.04);
+}
+
+.talent-matching-container .results-table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: #374151;
+  color: #ffffff;
+  font-weight: 600;
+  border-bottom: 1px solid #4b5563;
+}
+
+.talent-matching-container .results-table td {
+  border-bottom: 1px solid var(--db-border-color);
+  font-size: 0.9rem;
+}
+
+.talent-matching-container .tab-nav {
+  border-bottom: 1px solid rgba(143, 163, 170, 0.2);
+}
+
+.talent-matching-container .tab-btn {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.talent-matching-container .project-overview {
+  border-bottom: 1px solid rgba(143, 163, 170, 0.15);
+  padding-bottom: var(--spacing-lg);
+}
+
+.talent-matching-container .project-stats .stat-card {
+  background: var(--db-background-primary);
+  border: 1px solid rgba(143, 163, 170, 0.1);
+  border-radius: var(--radius-md);
+}
+
+.talent-matching-container .search-input {
+  border: 1px solid rgba(143, 163, 170, 0.25);
+  border-radius: var(--radius-md);
+  background: var(--db-background-primary);
+  color: var(--db-text-primary);
+  padding: 8px var(--spacing-md);
+  font-size: 0.85rem;
+  transition: border-color var(--transition-base);
+}
+
+.talent-matching-container .search-input:focus {
+  outline: none;
+  border-color: var(--db-accent-primary);
+}
+
+.talent-matching-container .table-container {
+  border: 1px solid rgba(143, 163, 170, 0.15);
+  border-radius: var(--radius-md);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="talent-matching-container">
+    <!-- Search Panel -->
+    <div class="search-panel">
+        <div class="panel-header">
+            <h2><i class="fas fa-search"></i> Project Search</h2>
+        </div>
+        
+        <div class="search-form">
+            <!-- RFP Selection -->
+            <div class="form-group">
+                <label for="rfp-select">Select Project (RFP)</label>
+                <select id="rfp-select" class="form-control">
+                    <option value="">Loading projects...</option>
+                </select>
+            </div>
+
+            <!-- Number of Candidates -->
+            <div class="form-group">
+                <label for="num-candidates">Number of Candidates</label>
+                <input type="range" id="num-candidates" class="form-range" min="5" max="50" value="15" step="5">
+                <div class="range-value">15</div>
+            </div>
+
+            <!-- Budget Parameters -->
+            <div class="form-group">
+                <label for="project-budget">Project Budget ($)</label>
+                <input type="number" id="project-budget" class="form-control" placeholder="200000" min="0" step="10000">
+                <small class="form-text">Total project budget for resource costs</small>
+            </div>
+
+            <div class="form-group">
+                <label for="project-duration">Project Duration (weeks)</label>
+                <input type="number" id="project-duration" class="form-control" placeholder="12" min="1" max="104" step="1">
+                <small class="form-text">Expected project length in weeks</small>
+            </div>
+
+            <div class="form-group">
+                <label for="target-margin">Target Margin (%)</label>
+                <input type="number" id="target-margin" class="form-control" placeholder="35" min="0" max="100" step="5">
+                <small class="form-text">Desired profit margin percentage</small>
+            </div>
+
+            <div class="form-group">
+                <label for="optimization-mode">Optimization Priority</label>
+                <select id="optimization-mode" class="form-control">
+                    <option value="skills">Skills First - Best match, then budget</option>
+                    <option value="margin">Margin First - Highest profitability</option>
+                </select>
+                <small class="form-text">How to prioritize matching criteria</small>
+            </div>
+
+            <!-- Search Button -->
+            <button id="search-btn" class="btn btn-primary" disabled>
+                <i class="fas fa-search"></i>
+                Find Matches
+            </button>
+        </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-panel">
+        <!-- Loading State -->
+        <div id="loading-state" class="loading-state" style="display: none;">
+            <div class="spinner"></div>
+            <p>Finding the best talent matches...</p>
+        </div>
+
+        <!-- Welcome State -->
+        <div id="welcome-state" class="welcome-state">
+            <div class="welcome-content">
+                <i class="fas fa-users-cog welcome-icon"></i>
+                <h3>Ready to Find Perfect Talent Matches?</h3>
+                <p>Select a project from the sidebar and click "Find Matches" to discover the best candidates using AI-powered semantic search.</p>
+                
+                <div class="feature-highlights">
+                    <div class="highlight-item">
+                        <i class="fas fa-brain"></i>
+                        <span>AI-Powered Matching</span>
+                    </div>
+                    <div class="highlight-item">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span>Grade-Based Ranking</span>
+                    </div>
+                    <div class="highlight-item">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Interactive Analytics</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Content -->
+        <div id="results-content" style="display: none;">
+            <!-- Project Overview -->
+            <div class="project-overview">
+                <h3 id="project-title">Project Overview</h3>
+                <div class="project-stats">
+                    <div class="stat-card">
+                        <span class="stat-label">Client</span>
+                        <span id="client-name" class="stat-value">-</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Industry</span>
+                        <span id="industry" class="stat-value">-</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Candidates Found</span>
+                        <span id="candidates-count" class="stat-value">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Tabs -->
+            <div class="results-tabs">
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="table">
+                        <i class="fas fa-table"></i>
+                        Results Table
+                    </button>
+                    <button class="tab-btn" data-tab="analytics">
+                        <i class="fas fa-chart-bar"></i>
+                        Analytics
+                    </button>
+                    <button class="tab-btn" data-tab="export">
+                        <i class="fas fa-download"></i>
+                        Export
+                    </button>
+                </div>
+
+                <!-- Table Tab -->
+                <div id="table-tab" class="tab-content active">
+                    <div class="table-controls">
+                        <div class="table-info">
+                            <span id="table-count">0 candidates</span>
+                            <span id="selected-count" style="margin-left: 1rem; color: var(--db-accent-primary); display: none;">
+                                <i class="fas fa-check-circle"></i> <span id="selected-number">0</span> selected
+                            </span>
+                        </div>
+                        <div class="table-actions">
+                            <input type="text" id="table-search" placeholder="Search candidates..." class="search-input">
+                            <button id="review-team-btn" class="btn btn-primary" style="display: none; margin-left: 1rem;">
+                                <i class="fas fa-users"></i>
+                                Review Team
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="results-table" class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Select</th>
+                                    <th>Skills Match</th>
+                                    <th>Employee ID</th>
+                                    <th>Name</th>
+                                    <th>Position</th>
+                                    <th>Service Line</th>
+                                    <th>Region</th>
+                                    <th>Hourly Rate</th>
+                                    <th>Margin</th>
+                                    <th>Skills</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-table-body">
+                                <!-- Results will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Analytics Tab -->
+                <div id="analytics-tab" class="tab-content">
+                    <div class="analytics-grid">
+                        <div class="chart-container">
+                            <h4>Match Grade Distribution</h4>
+                            <canvas id="grade-chart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <h4>Regional Distribution</h4>
+                            <canvas id="region-chart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <h4>Service Line Breakdown</h4>
+                            <canvas id="service-chart"></canvas>
+                        </div>
+                        <div class="summary-stats">
+                            <h4>Summary Statistics</h4>
+                            <div id="analytics-summary">
+                                <!-- Analytics summary will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Tab -->
+                <div id="export-tab" class="tab-content">
+                    <div class="export-options">
+                        <h4>Export Results</h4>
+                        <div class="export-buttons">
+                            <button class="btn btn-secondary" onclick="exportCSV()">
+                                <i class="fas fa-file-csv"></i>
+                                Download CSV
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportJSON()">
+                                <i class="fas fa-file-code"></i>
+                                Download JSON
+                            </button>
+                            <button class="btn btn-secondary" onclick="exportReport()">
+                                <i class="fas fa-file-alt"></i>
+                                Generate Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/talent-matching.js') }}"></script>
+{% endblock %}

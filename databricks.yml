@@ -1,0 +1,62 @@
+# Databricks Asset Bundle — Billable Brilliance CFO Edition (Handoff)
+#
+# Self-contained deployment of the ProServ CFO/Resource Command Center demo:
+#   - Flask Databricks App
+#   - Finished demo data (shipped as a seed snapshot — no base demo prerequisite)
+#   - Vector Search endpoint + indexes
+#   - AI/BI dashboard
+#   - Genie Space
+#
+# Quick start (see README.md for prerequisites):
+#   databricks bundle validate -t dev
+#   databricks bundle deploy   -t dev
+#   databricks bundle run data_generation_pipeline -t dev   # loads data, builds VS + Genie
+#   databricks bundle run billable_brilliance_cfo  -t dev   # starts the app
+
+bundle:
+  name: billable-brilliance-cfo
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: "Unity Catalog catalog (must already exist; needs CREATE SCHEMA)."
+    default: "financial_services"
+  schema:
+    description: "Unity Catalog schema for all demo tables (created by the bundle)."
+    default: "billable_brilliance"
+  warehouse_id:
+    description: "SQL Warehouse ID the app and setup job use."
+    default: "75fd8278393d07eb"
+  vs_endpoint:
+    description: "Vector Search endpoint name (created if it does not exist)."
+    default: "one-env-shared-endpoint-0"
+  embedding_model:
+    description: "Foundation Model embedding endpoint for Vector Search indexes."
+    default: "databricks-gte-large-en"
+  llm_model_opus:
+    description: "Foundation Model Claude endpoint for chat / swap explanations."
+    default: "databricks-claude-opus-4-6"
+  llm_model_sonnet:
+    description: "Foundation Model Claude endpoint (reserved for content generation)."
+    default: "databricks-claude-sonnet-4-6"
+  app_name:
+    description: "Base name for the Databricks App (target is appended)."
+    default: "bb-cfo"
+  notification_email:
+    description: "Email for setup-job failure notifications."
+    default: "emerson.bayuk@databricks.com"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://e2-demo-west.cloud.databricks.com
+
+  prod:
+    mode: production
+    workspace:
+      host: https://e2-demo-west.cloud.databricks.com
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

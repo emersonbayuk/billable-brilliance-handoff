@@ -1,0 +1,38 @@
+CREATE TABLE __CATALOG_SCHEMA__.rfp_extract_structured_cfo (
+  RFP_ID BIGINT COMMENT 'A unique identifier for each Request for Proposal (RFP), allowing for easy tracking and reference.',
+  client_name STRING COLLATE UTF8_BINARY COMMENT 'The name of the client who issued the RFP, providing context for the project.',
+  project_title STRING COLLATE UTF8_BINARY COMMENT 'The title of the project associated with the RFP, summarizing its main focus.',
+  rfp_deadline DATE COMMENT 'The deadline for submitting proposals in response to the RFP, crucial for planning and scheduling.',
+  project_timeline STRING COLLATE UTF8_BINARY COMMENT 'An overview of the expected timeline for the project in weeks',
+  project_start_date STRING COLLATE UTF8_BINARY COMMENT 'The anticipated start date for the project, helping to align resources and planning.',
+  project_region STRING COLLATE UTF8_BINARY COMMENT 'The geographical region where the project will take place, which may influence resource allocation.',
+  specific_location STRING COLLATE UTF8_BINARY COMMENT 'Details about the specific location related to the project, providing further context for logistics.',
+  required_skills STRING COLLATE UTF8_BINARY COMMENT 'A list of skills required to successfully execute the project, guiding the selection of suitable candidates.',
+  required_skills_embed STRING COLLATE UTF8_BINARY COMMENT 'An embedded representation of the required skills, potentially for integration with other systems.',
+  primary_industry STRING COLLATE UTF8_BINARY COMMENT 'The main industry relevant to the project, helping to categorize and understand the project\'s context.',
+  secondary_industries STRING COLLATE UTF8_BINARY COMMENT 'Additional industries that may be relevant to the project, providing a broader context for analysis.',
+  business_context STRING COLLATE UTF8_BINARY COMMENT 'An explanation of the business environment surrounding the project, offering insights into its significance.',
+  project_context_description STRING COLLATE UTF8_BINARY COMMENT 'A detailed description of the context in which the project operates, aiding in understanding its objectives.',
+  weight_experience_relevance BIGINT COMMENT 'A numerical value representing the importance of experience relevance in the evaluation process.',
+  weight_technical_expertise STRING COLLATE UTF8_BINARY COMMENT 'A measure of how critical technical expertise is for the project, influencing proposal assessments.',
+  weight_methodology_quality STRING COLLATE UTF8_BINARY COMMENT 'An indicator of the importance of methodology quality in the evaluation of proposals.',
+  weight_cost_competitiveness BIGINT COMMENT 'A value reflecting the significance of cost competitiveness in the decision-making process.',
+  weight_references BIGINT COMMENT 'A metric indicating the importance of references in evaluating proposals, guiding selection criteria.',
+  rfp_status STRING COLLATE UTF8_BINARY COMMENT 'Pipeline status: New, In Review, Proposal Sent, Won, Lost, or Expired. New RFPs older than 20 days are stale pipeline representing revenue at risk',
+  received_date DATE COMMENT 'Date the RFP was received. Used to calculate days since received for urgency tracking',
+  estimated_deal_value DOUBLE COMMENT 'Projected contract revenue in dollars if the RFP is won. Quantifies pipeline value at risk from stale opportunities',
+  assigned_partner STRING COLLATE UTF8_BINARY COMMENT 'Partner responsible for this RFP. Same partners who manage active projects in projects_cfo',
+  total_positions_required INT COMMENT 'Total headcount positions the RFP needs if won',
+  contractor_positions_required INT COMMENT 'Subset of positions expected to be filled by contractors',
+  project_duration_weeks INT COMMENT 'Expected project duration in weeks')
+USING delta
+COMMENT 'Pipeline of incoming RFP (Request for Proposal) opportunities with status tracking. Rfp_status lifecycle: New, In Review, Proposal Sent, Won, Lost, Expired. Stale RFPs with status New for 20 or more days represent revenue at risk from unactioned pipeline. Estimated_deal_value quantifies the dollar value of pipeline opportunities. Assigned_partner links pipeline ownership to the same partners who manage active projects.'
+TBLPROPERTIES (
+  'delta.checkpoint.writeStatsAsJson' = 'false',
+  'delta.checkpoint.writeStatsAsStruct' = 'true',
+  'delta.enableChangeDataFeed' = 'true',
+  'delta.feature.appendOnly' = 'supported',
+  'delta.feature.changeDataFeed' = 'supported',
+  'delta.feature.invariants' = 'supported',
+  'delta.minReaderVersion' = '1',
+  'delta.minWriterVersion' = '7')
